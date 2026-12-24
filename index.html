@@ -1,0 +1,1300 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Marry X'mas</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: IBM Plex Sans Thai, Prompt & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;600;700&family=JetBrains+Mono:wght@400;700&family=Prompt:wght@300;500;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"IBM Plex Sans Thai"', 'Prompt', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #030610;
+            touch-action: none;
+        }
+
+        /* Aurora & Deep Midnight Ambient Background (เปลี่ยนโทนตามธีม 1 / 2 / 3) */
+        .aurora-bg {
+            --aurora-a: rgba(16, 185, 129, 0.18);
+            --aurora-b: rgba(56, 189, 248, 0.14);
+            --aurora-c: rgba(245, 158, 11, 0.11);
+            background:
+                radial-gradient(ellipse at 20% 15%, var(--aurora-a) 0%, transparent 52%),
+                radial-gradient(ellipse at 80% 20%, var(--aurora-b) 0%, transparent 52%),
+                radial-gradient(ellipse at 50% 85%, var(--aurora-c) 0%, transparent 62%),
+                linear-gradient(180deg, #02040a 0%, #070d1f 55%, #040711 100%);
+            transition: --aurora-a 0.5s ease, --aurora-b 0.5s ease, --aurora-c 0.5s ease;
+        }
+
+        body[data-theme="classic"] .aurora-bg,
+        .aurora-bg[data-theme="classic"] {
+            --aurora-a: rgba(0, 255, 135, 0.18);
+            --aurora-b: rgba(56, 189, 248, 0.14);
+            --aurora-c: rgba(250, 204, 21, 0.12);
+        }
+
+        body[data-theme="cyber"] .aurora-bg,
+        .aurora-bg[data-theme="cyber"] {
+            --aurora-a: rgba(255, 42, 133, 0.22);
+            --aurora-b: rgba(0, 245, 212, 0.18);
+            --aurora-c: rgba(139, 92, 246, 0.18);
+        }
+
+        body[data-theme="frost"] .aurora-bg,
+        .aurora-bg[data-theme="frost"] {
+            --aurora-a: rgba(125, 211, 252, 0.22);
+            --aurora-b: rgba(14, 165, 233, 0.16);
+            --aurora-c: rgba(224, 242, 254, 0.14);
+        }
+
+        /* Glassmorphism Dock */
+        .glass-panel {
+            background: rgba(10, 17, 34, 0.76);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+        }
+
+        .glass-pill {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        .glass-pill:hover {
+            background: rgba(255, 255, 255, 0.14);
+            border-color: rgba(255, 255, 255, 0.28);
+        }
+
+        .glass-pill.active {
+            background: rgba(245, 158, 11, 0.22);
+            border-color: rgba(251, 191, 36, 0.7);
+            color: #fde68a;
+            box-shadow: 0 0 18px rgba(245, 158, 11, 0.28);
+        }
+
+        /* Clean View: ซ่อนแถบเมนูและ Dock */
+        body.clean-view header,
+        body.clean-view nav {
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(12px);
+            transition: opacity 0.25s ease, transform 0.25s ease;
+        }
+
+        header, nav {
+            transition: opacity 0.25s ease, transform 0.25s ease;
+        }
+
+        /* Modal Pop Animation */
+        @keyframes modalReveal {
+            0% { opacity: 0; transform: scale(0.88) translateY(16px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .modal-animate {
+            animation: modalReveal 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        ::-webkit-scrollbar {
+            width: 4px;
+            height: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body data-theme="classic" class="aurora-bg text-slate-100 relative font-sans">
+
+    <!-- Fullscreen 3D Typography Canvas -->
+    <canvas id="treeCanvas" class="fixed inset-0 w-full h-full block cursor-grab active:cursor-grabbing z-0"></canvas>
+
+    <!-- User Song Audio Element -->
+    <audio id="mySong" loop preload="auto"></audio>
+
+    <!-- Floating Clean View Toggle (ยังคงกดเปิดกลับได้เสมอ) -->
+    <button id="cleanViewBtn" onclick="toggleCleanView()" title="ซ่อน/แสดงแถบเมนู" class="fixed top-3 left-3 sm:top-5 sm:left-5 z-30 glass-panel hover:bg-white/15 text-slate-200 px-3 py-2.5 rounded-2xl text-xs sm:text-sm font-medium flex items-center gap-1.5 transition active:scale-95">
+        <span id="cleanViewIcon">👁</span>
+        <span id="cleanViewLabel" class="hidden sm:inline">ซ่อนเมนู</span>
+    </button>
+
+    <!-- Top Floating Controls -->
+    <header class="fixed top-0 left-0 right-0 z-20 p-3 sm:p-5 flex items-center justify-between gap-2 pointer-events-none pl-16 sm:pl-32">
+        <div class="flex items-center gap-2 pointer-events-auto">
+            <button id="shakeBtn" onclick="enableShakeOrStorm()" class="glass-panel hover:bg-sky-500/20 border-sky-400/40 text-sky-200 px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-medium flex items-center gap-2 transition active:scale-95">
+                <span class="text-base">❄</span>
+                <span id="shakeLabel" class="hidden sm:inline">พายุหิมะ</span>
+                <span class="sm:hidden">หิมะ</span>
+            </button>
+        </div>
+
+        <div class="flex items-center gap-2 pointer-events-auto">
+            <button id="starWishBtn" onclick="triggerStarWish()" class="glass-panel hover:bg-amber-500/20 border-amber-400/40 text-amber-200 px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-medium flex items-center gap-2 transition active:scale-95">
+                <span class="text-base">★</span>
+                <span class="hidden sm:inline">รับคำอวยพรกันค้าบ!</span>
+                <span class="sm:hidden">รับพร</span>
+            </button>
+
+            <button id="audioBtn" onclick="toggleAudio()" class="glass-panel hover:bg-emerald-500/20 text-slate-200 px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-medium flex items-center gap-2 transition active:scale-95">
+                <span id="audioIcon" class="text-base">🔇</span>
+                <span id="audioLabel" class="hidden md:inline">Turn on the music box</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Bottom Floating Control Dock -->
+    <nav class="fixed bottom-3 sm:bottom-5 left-1/2 -translate-x-1/2 z-20 w-[95%] max-w-4xl pointer-events-none">
+        <div class="glass-panel rounded-3xl p-2.5 sm:p-3.5 pointer-events-auto flex flex-col gap-2.5">
+
+            <!-- Row 1: XO Pattern Formation Modes & Vortex Pulse -->
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:pb-0">
+                    <span class="text-[11px] text-slate-400 font-medium px-1.5 hidden md:inline"> → : </span>
+                    <button id="mode-pine" onclick="setPatternMode('pine')" class="glass-pill active px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap">
+                        🎄
+                    </button>
+                    <button id="mode-helix" onclick="setPatternMode('helix')" class="glass-pill px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap font-mono">
+                        🧬
+                    </button>
+                    <button id="mode-wave" onclick="setPatternMode('wave')" class="glass-pill px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap">
+                        🌊
+                    </button>
+                </div>
+
+                <button onclick="triggerVortexExplosion()" class="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-500/30 to-rose-500/30 hover:from-amber-500/45 hover:to-rose-500/45 border border-amber-400/50 text-amber-200 text-xs font-semibold flex items-center gap-1.5 transition active:scale-95 ml-auto sm:ml-0">
+                    <span>🌀</span>
+                    <span>( ระเบิดเวลา! )</span>
+                </button>
+            </div>
+
+            <div class="h-px bg-white/10 w-full"></div>
+
+            <!-- Row 2: Lighting Color Themes & View Reset -->
+            <div class="flex items-center justify-between gap-2 overflow-x-auto">
+                <div class="flex items-center gap-1.5">
+                    <span class="text-[11px] text-slate-400 font-medium px-1.5 hidden md:inline">ธีม :</span>
+
+                    <button id="theme-classic" onclick="setColorTheme('classic')" class="glass-pill active px-2.5 py-1 rounded-xl text-xs flex items-center gap-1.5 whitespace-nowrap">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
+                        <span>1</span>
+                    </button>
+
+                    <button id="theme-cyber" onclick="setColorTheme('cyber')" class="glass-pill px-2.5 py-1 rounded-xl text-xs flex items-center gap-1.5 whitespace-nowrap">
+                        <span class="w-2.5 h-2.5 rounded-full bg-fuchsia-400 shadow-[0_0_8px_#e879f9]"></span>
+                        <span>2</span>
+                    </button>
+
+                    <button id="theme-frost" onclick="setColorTheme('frost')" class="glass-pill px-2.5 py-1 rounded-xl text-xs flex items-center gap-1.5 whitespace-nowrap">
+                        <span class="w-2.5 h-2.5 rounded-full bg-sky-300 shadow-[0_0_8px_#7dd3fc]"></span>
+                        <span>3</span>
+                    </button>
+                </div>
+
+                <button onclick="resetCamera()" title="รีเซ็ตมุมกล้อง" class="glass-pill px-2.5 py-1 rounded-xl text-xs text-slate-300 hover:text-white whitespace-nowrap">
+                    ⟲ reset
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Star Wish Modal Overlay -->
+    <div id="wishModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-md">
+        <div class="modal-animate glass-panel border-amber-400/50 rounded-3xl max-w-md w-full p-6 sm:p-8 text-center relative overflow-hidden">
+            <div class="w-20 h-20 mx-auto mb-4 rounded-full bg-amber-400/20 border border-amber-300/50 flex items-center justify-center text-4xl text-amber-300 shadow-[0_0_35px_rgba(251,191,36,0.45)]">
+                ★
+            </div>
+
+            <div class="text-xs font-mono uppercase tracking-widest text-amber-400/90 mb-1">
+                STARLIGHT BLESSING
+            </div>
+            <h2 class="text-xl sm:text-2xl font-bold text-white mb-4">
+                คำอวยพรสำหรับคนเก่ง
+            </h2>
+
+            <div class="bg-slate-950/65 border border-white/10 rounded-2xl p-5 mb-6">
+                <p id="wishMessage" class="text-base sm:text-lg text-amber-100 leading-relaxed font-normal">
+                    Let's be happy and love yourself, be the best version of you on christmas day ( rak krub Mwah mwah! )✨
+                </p>
+            </div>
+
+            <div class="flex justify-center">
+                <button onclick="closeWishModal()" class="px-6 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-sm transition active:scale-95">
+                    ปิด
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('treeCanvas');
+        const ctx = canvas.getContext('2d', { alpha: true });
+
+        let width = window.innerWidth;
+        let height = window.innerHeight;
+        const isMobile = () => width < 640;
+        let dpr = Math.min(window.devicePixelRatio || 1, isMobile() ? 1.5 : 2);
+
+        const THEMES = {
+            classic: {
+                foliage: ['#00ff87', '#22c55e', '#4ade80', '#a3e635'],
+                ornaments: ['#facc15', '#ff2a6d', '#fef08a', '#00e5ff'],
+                star: '#fde047',
+                starGlow: 'rgba(250, 204, 21, 0.95)',
+                trunk: '#d97706',
+                sparkle: '#fde047'
+            },
+            cyber: {
+                foliage: ['#00f5d4', '#00bbf9', '#38bdf8', '#a855f7'],
+                ornaments: ['#ff2a85', '#f0abfc', '#fee440', '#ff6b6b'],
+                star: '#f5d0fe',
+                starGlow: 'rgba(240, 171, 252, 0.95)',
+                trunk: '#8b5cf6',
+                sparkle: '#ff2a85'
+            },
+            frost: {
+                foliage: ['#38bdf8', '#0ea5e9', '#7dd3fc', '#67e8f9'],
+                ornaments: ['#ffffff', '#fde047', '#f472b6', '#bae6fd'],
+                star: '#ffffff',
+                starGlow: 'rgba(125, 211, 252, 0.95)',
+                trunk: '#94a3b8',
+                sparkle: '#e0f2fe'
+            }
+        };
+
+        let currentThemeKey = 'classic';
+        let currentPatternMode = 'pine';
+        let projectedList = [];
+        let time = 0;
+        let isCleanView = false;
+
+        const camera = {
+            rotX: 0.08,
+            rotY: 0,
+            velX: 0,
+            velY: 0.0048,
+            zoom: 1.0,
+            targetZoom: 1.0,
+            fov: 620,
+            isDragging: false,
+            lastX: 0,
+            lastY: 0,
+            dragDistance: 0
+        };
+
+        const pointer = {
+            x: -9999,
+            y: -9999,
+            vx: 0,
+            vy: 0,
+            active: false
+        };
+
+        const starCharge = {
+            charging: false,
+            level: 0,
+            chargeDurationMs: 1500,
+            waveRadius: 0,
+            waveActive: false
+        };
+
+        let starScreenPos = {
+            x: width * 0.5,
+            y: height * 0.25,
+            radius: 28
+        };
+
+        let treeNodes = [];
+        let magicSparks = [];
+        let bgSnowflakes = [];
+        let bgStars = [];
+        const MAX_SPARKS = 90;
+
+        function toggleCleanView() {
+            isCleanView = !isCleanView;
+            document.body.classList.toggle('clean-view', isCleanView);
+            const iconEl = document.getElementById('cleanViewIcon');
+            const labelEl = document.getElementById('cleanViewLabel');
+            if (iconEl) iconEl.textContent = isCleanView ? '☰' : '👁';
+            if (labelEl) labelEl.textContent = isCleanView ? 'แสดงเมนู' : 'ซ่อนเมนู';
+        }
+
+        const snowStorm = {
+            intensity: 0,
+            remainingMs: 0,
+            motionEnabled: false,
+            lastShakeMs: 0,
+            lastAccel: { x: 0, y: 0, z: 0 },
+            hasAccel: false
+        };
+
+        function createSnowflake(randomY = true) {
+            return {
+                x: Math.random() * width,
+                y: randomY ? Math.random() * height : -12 - Math.random() * 40,
+                z: Math.random() * 0.85 + 0.25,
+                size: Math.random() * 6 + 4,
+                speed: Math.random() * 0.75 + 0.25,
+                drift: Math.random() * Math.PI * 2
+            };
+        }
+
+        function syncSnowflakeCount(forceStormBonus = false) {
+            const baseCount = width < 640 ? 32 : 75;
+            const bonusCount = (forceStormBonus || snowStorm.remainingMs > 0)
+                ? (width < 640 ? 75 : 140)
+                : 0;
+            const targetCount = baseCount + bonusCount;
+
+            while (bgSnowflakes.length < targetCount) {
+                bgSnowflakes.push(createSnowflake(true));
+            }
+            if (bgSnowflakes.length > targetCount && snowStorm.intensity < 0.08) {
+                bgSnowflakes.length = targetCount;
+            }
+        }
+
+        function triggerSnowStorm(durationMs = 6000) {
+            const now = performance.now();
+            if (now - snowStorm.lastShakeMs < 700 && snowStorm.remainingMs > 1200) return;
+            snowStorm.lastShakeMs = now;
+            snowStorm.remainingMs = Math.max(snowStorm.remainingMs, durationMs);
+            snowStorm.intensity = 1;
+
+            syncSnowflakeCount(true);
+            camera.velY += 0.014;
+
+            if (typeof playBellTone === 'function') {
+                playBellTone(1046.5, 0.35, 0.06);
+            }
+
+            const burst = width < 640 ? 12 : 20;
+            for (let i = 0; i < burst; i++) {
+                spawnSpark(Math.random() * width, -10, 3.5);
+            }
+        }
+
+        function handleDeviceMotion(e) {
+            const acc = e.acceleration && (e.acceleration.x !== null || e.acceleration.y !== null || e.acceleration.z !== null)
+                ? e.acceleration
+                : e.accelerationIncludingGravity;
+            if (!acc) return;
+
+            const x = acc.x || 0;
+            const y = acc.y || 0;
+            const z = acc.z || 0;
+
+            let deltaMag = 0;
+            if (e.acceleration && (e.acceleration.x !== null || e.acceleration.y !== null || e.acceleration.z !== null)) {
+                deltaMag = Math.hypot(x, y, z);
+            } else {
+                if (!snowStorm.hasAccel) {
+                    snowStorm.lastAccel = { x, y, z };
+                    snowStorm.hasAccel = true;
+                    return;
+                }
+                deltaMag = Math.hypot(
+                    x - snowStorm.lastAccel.x,
+                    y - snowStorm.lastAccel.y,
+                    z - snowStorm.lastAccel.z
+                );
+                snowStorm.lastAccel = { x, y, z };
+            }
+
+            if (deltaMag > 16) {
+                triggerSnowStorm(6000);
+            }
+        }
+
+        async function enableShakeOrStorm() {
+            const labelEl = document.getElementById('shakeLabel');
+            const btnEl = document.getElementById('shakeBtn');
+            const MotionEvent = window.DeviceMotionEvent;
+
+            if (!snowStorm.motionEnabled && MotionEvent && typeof MotionEvent.requestPermission === 'function') {
+                try {
+                    const res = await MotionEvent.requestPermission();
+                    if (res === 'granted') {
+                        window.addEventListener('devicemotion', handleDeviceMotion, { passive: true });
+                        snowStorm.motionEnabled = true;
+                        if (labelEl) labelEl.textContent = 'เขย่าหิมะ (เปิดแล้ว)';
+                        if (btnEl) btnEl.classList.add('active');
+                    }
+                } catch {}
+            } else if (!snowStorm.motionEnabled && MotionEvent) {
+                window.addEventListener('devicemotion', handleDeviceMotion, { passive: true });
+                snowStorm.motionEnabled = true;
+                if (labelEl) labelEl.textContent = 'เขย่าหิมะ (เปิดแล้ว)';
+                if (btnEl) btnEl.classList.add('active');
+            }
+
+            triggerSnowStorm(6000);
+        }
+
+        if (window.DeviceMotionEvent && typeof window.DeviceMotionEvent.requestPermission !== 'function') {
+            window.addEventListener('devicemotion', handleDeviceMotion, { passive: true });
+            snowStorm.motionEnabled = true;
+        }
+
+        function releaseStarWave(power) {
+            const clamped = Math.max(0.25, Math.min(1, power));
+            starCharge.waveActive = true;
+            starCharge.waveRadius = 0.05;
+
+            const starNode = treeNodes[0];
+            const originY = starNode ? starNode.homeY : -220;
+
+            for (let i = 1; i < treeNodes.length; i++) {
+                const node = treeNodes[i];
+                const dx = node.x;
+                const dy = node.y - originY;
+                const dz = node.z;
+                const dist = Math.sqrt(dx * dx + dy * dy + dz * dz) + 1;
+                const push = (8 + clamped * 16) * (1 - Math.min(0.65, dist / 650));
+
+                node.vx += (dx / dist) * push;
+                node.vy += (dy / dist) * push * 0.7;
+                node.vz += (dz / dist) * push;
+                node.superLit = Math.min(1, node.superLit + clamped * 0.85);
+            }
+
+            const sparkCount = Math.round((width < 640 ? 16 : 28) * clamped);
+            for (let s = 0; s < sparkCount; s++) {
+                spawnSpark(starScreenPos.x || width * 0.5, starScreenPos.y || height * 0.25, 5 + clamped * 6);
+            }
+
+            playBellTone(587.33 + clamped * 459, 0.55, 0.1);
+            camera.velY += 0.018 * clamped;
+        }
+
+        function getGlyphForNode(node) {
+            if (node.type === 'star') return '★';
+            if (node.type === 'trunk') return (node.id & 1) === 0 ? 'X' : 'O';
+
+            if (currentPatternMode === 'helix') {
+                return node.strand === 0 ? 'X' : 'O';
+            }
+
+            if (currentPatternMode === 'wave') {
+                const wave = Math.sin(node.t * 14 - time * 2.4 + node.angle * 2);
+                return wave > 0.25 ? 'O' : 'X';
+            }
+
+            return node.type === 'ornament' ? 'O' : 'X';
+        }
+
+        function createNode(id, type, t, angle, strand, hx, y, hz, baseSize, phase, colorIndex) {
+            return {
+                id, type, t, angle, strand,
+                homeX: hx, homeY: y, homeZ: hz,
+                x: hx, y, z: hz,
+                vx: 0, vy: 0, vz: 0,
+                baseSize, phase, colorIndex, superLit: 0
+            };
+        }
+
+        function buildTypographyTree() {
+            treeNodes = [];
+
+            const treeHeight = 435;
+            const maxRadius = 180;
+            const topY = -treeHeight * 0.52;
+
+            treeNodes.push(
+                createNode(0, 'star', 0, 0, 0, 0, topY - 28, 0, 36, 0, 0)
+            );
+
+            const totalNodes = width < 640 ? 280 : 480;
+            const turns = 12.5;
+            const invTotal = 1 / totalNodes;
+
+            for (let i = 0; i < totalNodes; i++) {
+                const t = i * invTotal;
+                const strand = i & 1;
+
+                const tierWave = 1 + 0.15 * Math.sin(t * Math.PI * 13);
+                const radius = (10 + Math.pow(t, 0.92) * maxRadius) * tierWave;
+                const y = topY + t * treeHeight;
+
+                const angle = t * turns * Math.PI * 2 + (strand * Math.PI * 0.65) + (i % 3) * 0.15;
+                const radialJitter = (Math.sin(i * 23.7) * 9) * t;
+                const rTotal = radius + radialJitter;
+
+                const hx = Math.cos(angle) * rTotal;
+                const hz = Math.sin(angle) * rTotal;
+                const isOrnament = i > 10 && i % 9 === 0;
+
+                treeNodes.push(
+                    createNode(
+                        i + 1,
+                        isOrnament ? 'ornament' : 'foliage',
+                        t, angle, strand, hx, y, hz,
+                        isOrnament ? 19 : (13.5 + (1 - t) * 2.5),
+                        i * 0.37,
+                        i % 4
+                    )
+                );
+            }
+
+            const trunkHeight = 68;
+            const trunkRadius = 26;
+            const trunkRings = 4;
+            const perRing = 10;
+            let trunkId = treeNodes.length;
+
+            for (let r = 0; r < trunkRings; r++) {
+                const ty = topY + treeHeight + 10 + (r / trunkRings) * trunkHeight;
+                for (let c = 0; c < perRing; c++) {
+                    const ang = (c / perRing) * Math.PI * 2 + r * 0.28;
+                    const tx = Math.cos(ang) * trunkRadius;
+                    const tz = Math.sin(ang) * trunkRadius;
+                    treeNodes.push(
+                        createNode(trunkId++, 'trunk', 1, ang, c & 1, tx, ty, tz, 13.5, r + c, 0)
+                    );
+                }
+            }
+        }
+
+        function initBackgroundSnow() {
+            bgSnowflakes = [];
+            bgStars = [];
+            const snowCount = width < 640 ? 32 : 75;
+            for (let i = 0; i < snowCount; i++) {
+                bgSnowflakes.push(createSnowflake(true));
+            }
+            const starCount = width < 640 ? 30 : 55;
+            for (let i = 0; i < starCount; i++) {
+                bgStars.push({
+                    x: Math.random() * width,
+                    y: Math.random() * height * 0.75,
+                    size: Math.random() * 1.6 + 0.5,
+                    phase: Math.random() * Math.PI * 2
+                });
+            }
+        }
+
+        let resizeTimer = null;
+        function resizeCanvas() {
+            const prevSmall = width < 640;
+            width = window.innerWidth;
+            height = window.innerHeight;
+            dpr = Math.min(window.devicePixelRatio || 1, isMobile() ? 1.5 : 2);
+            canvas.width = Math.round(width * dpr);
+            canvas.height = Math.round(height * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            if (prevSmall !== (width < 640)) {
+                buildTypographyTree();
+                initBackgroundSnow();
+            }
+        }
+
+        window.addEventListener('resize', () => {
+            clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(resizeCanvas, 150);
+        }, { passive: true });
+
+        resizeCanvas();
+        buildTypographyTree();
+        initBackgroundSnow();
+
+        function spawnSpark(x, y, speedScale = 3) {
+            if (magicSparks.length >= MAX_SPARKS) magicSparks.shift();
+            const angle = Math.random() * Math.PI * 2;
+            const speed = Math.random() * speedScale + 0.5;
+            magicSparks.push({
+                x, y,
+                vx: Math.cos(angle) * speed,
+                vy: Math.sin(angle) * speed - 0.5,
+                life: 1.0,
+                decay: Math.random() * 0.028 + 0.02,
+                glyph: Math.random() > 0.5 ? 'X' : 'O',
+                size: Math.random() * 8 + 7
+            });
+        }
+
+        function triggerVortexExplosion() {
+            if (typeof playBellTone === 'function') {
+                playBellTone(783.99, 0.45, 0.08);
+            }
+            camera.velY += 0.045;
+
+            for (let i = 1; i < treeNodes.length; i++) {
+                const node = treeNodes[i];
+                const hx = node.homeX;
+                const hz = node.homeZ;
+                const invDist = 1 / (Math.sqrt(hx * hx + hz * hz) + 1);
+                const nx = hx * invDist;
+                const nz = hz * invDist;
+
+                const burst = 14 + Math.random() * 18;
+                const swirl = 16;
+                node.vx += nx * burst - nz * swirl;
+                node.vy += (Math.random() - 0.5) * 22;
+                node.vz += nz * burst + nx * swirl;
+            }
+
+            const sparkBurst = width < 640 ? 18 : 32;
+            for (let s = 0; s < sparkBurst; s++) {
+                spawnSpark(width * 0.5, height * 0.5, 10);
+            }
+        }
+
+        const MY_SONG_SRC = 'music.mp3.m4a';
+        const mySong = document.getElementById('mySong');
+        let isPlayingAudio = false;
+        let audioBeatPulse = 0;
+        let pulseTimer = null;
+        let audioCtx = null;
+
+        if (MY_SONG_SRC) {
+            mySong.src = MY_SONG_SRC;
+        }
+
+        function startBeatPulse() {
+            stopBeatPulse();
+            const tick = () => {
+                if (!isPlayingAudio || mySong.paused) return;
+                audioBeatPulse = 0.85;
+                pulseTimer = setTimeout(tick, 420);
+            };
+            tick();
+        }
+
+        function stopBeatPulse() {
+            if (pulseTimer) {
+                clearTimeout(pulseTimer);
+                pulseTimer = null;
+            }
+        }
+
+        function ensureAudioContext() {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (AudioContextClass) {
+                    audioCtx = new AudioContextClass();
+                }
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playBellTone(freq, duration = 0.4, volume = 0.08) {
+            try {
+                ensureAudioContext();
+                if (!audioCtx) return;
+
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, now);
+
+                gain.gain.setValueAtTime(0.0001, now);
+                gain.gain.linearRampToValueAtTime(volume, now + 0.015);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                osc.start(now);
+                osc.stop(now + duration + 0.02);
+            } catch (err) {}
+        }
+
+        function toggleAudio() {
+            const iconEl = document.getElementById('audioIcon');
+            const labelEl = document.getElementById('audioLabel');
+
+            if (!isPlayingAudio) {
+                if (!MY_SONG_SRC) {
+                    alert('กรุณาใส่ชื่อหรือพาธไฟล์เพลงในตัวแปร MY_SONG_SRC ก่อนครับ');
+                    return;
+                }
+                mySong.play().then(() => {
+                    isPlayingAudio = true;
+                    if (iconEl) iconEl.textContent = '🔊';
+                    if (labelEl) labelEl.textContent = 'Turn off the music box';
+                    startBeatPulse();
+                }).catch(() => {
+                    isPlayingAudio = false;
+                    if (iconEl) iconEl.textContent = '🔇';
+                    if (labelEl) labelEl.textContent = 'Turn on the music box';
+                    alert('ไม่สามารถเล่นไฟล์เพลงได้ กรุณาตรวจสอบชื่อ/พาธไฟล์ใน MY_SONG_SRC และรันผ่าน Local Server หรือ Live Server');
+                });
+            } else {
+                mySong.pause();
+                isPlayingAudio = false;
+                stopBeatPulse();
+                if (iconEl) iconEl.textContent = '🔇';
+                if (labelEl) labelEl.textContent = 'Turn on the music box';
+            }
+        }
+
+        function resetCamera() {
+            camera.rotX = 0.08;
+            camera.velX = 0;
+            camera.velY = 0.0048;
+            camera.targetZoom = 1.0;
+            playBellTone(880, 0.4, 0.08);
+        }
+
+        function setPatternMode(mode) {
+            currentPatternMode = mode;
+            ['pine', 'helix', 'wave'].forEach(m => {
+                const el = document.getElementById(`mode-${m}`);
+                if (el) el.classList.toggle('active', m === mode);
+            });
+
+            for (let i = 1; i < treeNodes.length; i++) {
+                const node = treeNodes[i];
+                node.vy += Math.sin(node.t * 10) * 4.2;
+                node.vx += Math.cos(node.angle) * 2.5;
+                node.vz += Math.sin(node.angle) * 2.5;
+            }
+            playBellTone(659.25, 0.45, 0.08);
+        }
+
+        function setColorTheme(themeKey) {
+            currentThemeKey = themeKey;
+            document.body.dataset.theme = themeKey;
+            ['classic', 'cyber', 'frost'].forEach(t => {
+                const el = document.getElementById(`theme-${t}`);
+                if (el) el.classList.toggle('active', t === themeKey);
+            });
+            playBellTone(783.99, 0.4, 0.08);
+        }
+
+        const STAR_WISH = "Let's be happy and love yourself, be the best version of you on christmas day ( rak krub Mwah mwah! )✨";
+
+        function triggerStarWish() {
+            playBellTone(880.00, 0.5, 0.08);
+            document.getElementById('wishMessage').textContent = STAR_WISH;
+            const modal = document.getElementById('wishModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            for (let i = 0; i < 18; i++) {
+                spawnSpark(starScreenPos.x || width * 0.5, starScreenPos.y || height * 0.25, 6);
+            }
+        }
+
+        function closeWishModal() {
+            const modal = document.getElementById('wishModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        document.getElementById('wishModal').addEventListener('click', (e) => {
+            if (e.target.id === 'wishModal') closeWishModal();
+        });
+
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' && document.activeElement.tagName !== 'INPUT') {
+                e.preventDefault();
+                triggerVortexExplosion();
+            } else if (e.key === 'Escape') {
+                closeWishModal();
+            }
+        });
+
+        canvas.addEventListener('pointerdown', (e) => {
+            camera.isDragging = true;
+            camera.lastX = e.clientX;
+            camera.lastY = e.clientY;
+            camera.dragDistance = 0;
+            pointer.x = e.clientX;
+            pointer.y = e.clientY;
+            pointer.active = true;
+
+            starCharge.charging = true;
+            starCharge.level = 0;
+        }, { passive: true });
+
+        let lastSparkTime = 0;
+        window.addEventListener('pointermove', (e) => {
+            const dx = e.clientX - pointer.x;
+            const dy = e.clientY - pointer.y;
+            pointer.vx = dx;
+            pointer.vy = dy;
+            pointer.x = e.clientX;
+            pointer.y = e.clientY;
+            pointer.active = true;
+
+            if (camera.isDragging) {
+                const moveX = e.clientX - camera.lastX;
+                const moveY = e.clientY - camera.lastY;
+                camera.dragDistance += Math.hypot(moveX, moveY);
+
+                if (camera.dragDistance > 10) {
+                    starCharge.charging = false;
+                    starCharge.level = 0;
+                }
+
+                camera.velY = moveX * 0.0065;
+                camera.velX = moveY * 0.0045;
+                camera.rotY += camera.velY;
+                camera.rotX = Math.max(-0.65, Math.min(0.65, camera.rotX + camera.velX));
+
+                camera.lastX = e.clientX;
+                camera.lastY = e.clientY;
+            } else if (!isMobile() && (dx * dx + dy * dy) > 9 && performance.now() - lastSparkTime > 45) {
+                lastSparkTime = performance.now();
+                spawnSpark(e.clientX, e.clientY, 2.2);
+            }
+        }, { passive: true });
+
+        window.addEventListener('pointerup', (e) => {
+            const chargedPower = starCharge.level;
+            const wasCharging = starCharge.charging;
+            starCharge.charging = false;
+            starCharge.level = 0;
+
+            if (wasCharging && chargedPower >= 0.25 && camera.dragDistance <= 10) {
+                releaseStarWave(chargedPower);
+                camera.isDragging = false;
+                return;
+            }
+
+            if (camera.isDragging && camera.dragDistance < 8) {
+                const distToStar = Math.hypot(e.clientX - starScreenPos.x, e.clientY - starScreenPos.y);
+                if (distToStar < starScreenPos.radius + 24) {
+                    triggerStarWish();
+                } else {
+                    let closestItem = null;
+                    let minDist = 28;
+                    for (let i = projectedList.length - 1; i >= 0; i--) {
+                        const item = projectedList[i];
+                        if (item.node.type === 'ornament' || getGlyphForNode(item.node) === 'O') {
+                            const dx = e.clientX - item.screenX;
+                            const dy = e.clientY - item.screenY;
+                            const dSq = dx * dx + dy * dy;
+                            if (dSq < minDist * minDist) {
+                                minDist = Math.sqrt(dSq);
+                                closestItem = item;
+                            }
+                        }
+                    }
+
+                    if (closestItem) {
+                        const n = closestItem.node;
+                        n.superLit = 1.0;
+                        n.vy -= 4.5;
+                        const chimeNotes = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50];
+                        playBellTone(chimeNotes[n.id % chimeNotes.length], 0.65, 0.12);
+                        for (let s = 0; s < 10; s++) {
+                            spawnSpark(closestItem.screenX, closestItem.screenY, 4);
+                        }
+                    }
+                }
+            }
+            camera.isDragging = false;
+        });
+
+        canvas.addEventListener('pointerleave', () => {
+            pointer.active = false;
+            starCharge.charging = false;
+            starCharge.level = 0;
+        });
+
+        canvas.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            camera.targetZoom = Math.max(0.55, Math.min(1.85, camera.targetZoom - e.deltaY * 0.0008));
+        }, { passive: false });
+
+        let initialPinchDistance = null;
+        let initialPinchZoom = 1.0;
+
+        canvas.addEventListener('touchstart', (e) => {
+            if (e.touches.length === 2) {
+                camera.isDragging = false;
+                starCharge.charging = false;
+                starCharge.level = 0;
+                initialPinchDistance = Math.hypot(
+                    e.touches[0].clientX - e.touches[1].clientX,
+                    e.touches[0].clientY - e.touches[1].clientY
+                );
+                initialPinchZoom = camera.targetZoom;
+            }
+        }, { passive: true });
+
+        canvas.addEventListener('touchmove', (e) => {
+            if (e.touches.length === 2 && initialPinchDistance) {
+                e.preventDefault();
+                const currentDist = Math.hypot(
+                    e.touches[0].clientX - e.touches[1].clientX,
+                    e.touches[0].clientY - e.touches[1].clientY
+                );
+                const scale = currentDist / initialPinchDistance;
+                camera.targetZoom = Math.max(0.55, Math.min(1.85, initialPinchZoom * scale));
+            }
+        }, { passive: false });
+
+        canvas.addEventListener('touchend', (e) => {
+            if (e.touches.length < 2) {
+                initialPinchDistance = null;
+            }
+        }, { passive: true });
+
+        let lastFrameTime = performance.now();
+        const repelRadiusSq = 85 * 85;
+        const repelRadius = 85;
+
+        function renderLoop(now = performance.now()) {
+            const rawDtMs = now - lastFrameTime;
+            const rawDt = rawDtMs / 16.6667;
+            lastFrameTime = now;
+            const dt = Math.min(rawDt, 2.0);
+            const clampedMs = Math.min(rawDtMs, 100);
+
+            if (starCharge.charging) {
+                starCharge.level = Math.min(1, starCharge.level + clampedMs / starCharge.chargeDurationMs);
+            } else if (starCharge.level > 0) {
+                starCharge.level = Math.max(0, starCharge.level - 0.04 * dt);
+            }
+
+            if (starCharge.waveActive) {
+                starCharge.waveRadius += 0.032 * dt;
+                if (starCharge.waveRadius >= 1) {
+                    starCharge.waveActive = false;
+                    starCharge.waveRadius = 0;
+                }
+            }
+
+            if (snowStorm.remainingMs > 0) {
+                snowStorm.remainingMs = Math.max(0, snowStorm.remainingMs - clampedMs);
+                snowStorm.intensity += (1 - snowStorm.intensity) * 0.14 * dt;
+            } else {
+                snowStorm.intensity += (0 - snowStorm.intensity) * 0.03 * dt;
+                if (snowStorm.intensity < 0.05) syncSnowflakeCount(false);
+            }
+
+            time += 0.025 * dt;
+            audioBeatPulse *= dt > 1 ? 0.82 : 0.91;
+
+            const zoomLerp = 1 - (dt > 1 ? 0.81 : 0.9);
+            camera.zoom += (camera.targetZoom - camera.zoom) * zoomLerp;
+
+            if (!camera.isDragging) {
+                camera.rotY += camera.velY * dt;
+                camera.rotX += camera.velX * dt;
+                camera.velY += (0.0048 - camera.velY) * 0.03 * dt;
+                camera.velX *= dt > 1 ? 0.84 : 0.92;
+                camera.rotX = Math.max(-0.65, Math.min(0.65, camera.rotX));
+            }
+
+            ctx.clearRect(0, 0, width, height);
+
+            // 1. Background Starfield & Snow
+            ctx.fillStyle = 'rgba(248, 250, 252, 0.55)';
+            ctx.beginPath();
+            for (let i = 0; i < bgStars.length; i++) {
+                const st = bgStars[i];
+                const r = st.size * (0.65 + 0.35 * Math.sin(time * 1.8 + st.phase));
+                ctx.moveTo(st.x + r, st.y);
+                ctx.arc(st.x, st.y, r, 0, Math.PI * 2);
+            }
+            ctx.fill();
+
+            const storm = snowStorm.intensity;
+            ctx.fillStyle = `rgba(226, 232, 240, ${(0.35 + storm * 0.35).toFixed(2)})`;
+            ctx.beginPath();
+            const windSpeed = 0.35 + storm * 2.4;
+            const fallBoost = 1 + storm * 2.6;
+
+            for (let i = 0; i < bgSnowflakes.length; i++) {
+                const flake = bgSnowflakes[i];
+                flake.drift += (0.015 + storm * 0.04) * dt;
+                flake.y += flake.speed * flake.z * fallBoost * dt;
+                flake.x += (Math.sin(flake.drift) * 0.35 - windSpeed * flake.z) * dt;
+
+                if (flake.y > height + 10) { flake.y = -10; flake.x = Math.random() * (width + 120); }
+                if (flake.x > width + 10) flake.x = -10;
+                if (flake.x < -10) flake.x = width + 10;
+
+                const r = flake.size * (0.28 + storm * 0.14) * flake.z;
+                ctx.moveTo(flake.x + r, flake.y);
+                ctx.arc(flake.x, flake.y, r, 0, Math.PI * 2);
+            }
+            ctx.fill();
+
+            // 2. 3D Trigonometry
+            const cosY = Math.cos(camera.rotY);
+            const sinY = Math.sin(camera.rotY);
+            const cosX = Math.cos(camera.rotX);
+            const sinX = Math.sin(camera.rotX);
+
+            const centerX = width * 0.5;
+            const centerY = height * (width < 640 ? 0.44 : 0.47);
+            const scaleFactor = Math.min(width, height) / 720 * camera.zoom;
+
+            projectedList.length = 0;
+
+            const springK = 0.065;
+            const damping = dt > 1 ? 0.70 : 0.84;
+            const isHelix = currentPatternMode === 'helix';
+
+            for (let i = 0; i < treeNodes.length; i++) {
+                const node = treeNodes[i];
+                if (node.superLit > 0) {
+                    node.superLit = Math.max(0, node.superLit - 0.012 * dt);
+                }
+
+                let baseHx = node.homeX;
+                const baseHy = node.homeY;
+                let baseHz = node.homeZ;
+
+                if (isHelix && node.type !== 'star' && node.type !== 'trunk') {
+                    const helixAngle = node.t * Math.PI * 9 + (node.strand * Math.PI);
+                    const helixRadius = 22 + Math.pow(node.t, 0.9) * 165;
+                    baseHx = Math.cos(helixAngle) * helixRadius;
+                    baseHz = Math.sin(helixAngle) * helixRadius;
+                }
+
+                const phase = node.phase;
+                const waveOffset = node.type === 'star' ? 0 : Math.sin(time * 1.6 + phase) * (2.2 + storm * 2.4);
+                const targetX = baseHx + waveOffset;
+                const targetY = baseHy + Math.cos(time * 1.4 + phase) * 1.2;
+                const targetZ = baseHz + waveOffset;
+
+                node.vx += (targetX - node.x) * springK * dt;
+                node.vy += (targetY - node.y) * springK * dt;
+                node.vz += (targetZ - node.z) * springK * dt;
+
+                node.vx *= damping;
+                node.vy *= damping;
+                node.vz *= damping;
+
+                node.x += node.vx * dt;
+                node.y += node.vy * dt;
+                node.z += node.vz * dt;
+
+                const x1 = node.x * cosY - node.z * sinY;
+                const z1 = node.z * cosY + node.x * sinY;
+
+                const y2 = node.y * cosX - z1 * sinX;
+                const z2 = z1 * cosX + node.y * sinX;
+
+                const depth = camera.fov + z2;
+                if (depth <= 40) continue;
+
+                const perspective = (camera.fov / depth) * scaleFactor;
+                const screenX = centerX + x1 * perspective;
+                const screenY = centerY + y2 * perspective;
+
+                if (pointer.active && node.type !== 'star') {
+                    const dx = screenX - pointer.x;
+                    const dy = screenY - pointer.y;
+                    const dSq = dx * dx + dy * dy;
+
+                    if (dSq < repelRadiusSq && dSq > 0.01) {
+                        const dist = Math.sqrt(dSq);
+                        const force = (1 - dist / repelRadius) * 4.5 * dt;
+                        const invDist = force / dist;
+                        const pushX = dx * invDist;
+                        const pushY = dy * invDist;
+
+                        node.vx += pushX * cosY;
+                        node.vz -= pushX * sinY;
+                        node.vy += pushY;
+                    }
+                }
+
+                if (node.type === 'star') {
+                    starScreenPos.x = screenX;
+                    starScreenPos.y = screenY;
+                    starScreenPos.radius = node.baseSize * perspective;
+                }
+
+                projectedList.push({
+                    node,
+                    screenX,
+                    screenY,
+                    z: z2,
+                    perspective
+                });
+            }
+
+            // 3. Depth Sorting & Quantized Rendering
+            projectedList.sort((a, b) => b.z - a.z);
+
+            const theme = THEMES[currentThemeKey];
+            const mobileView = isMobile();
+            const fontStep = mobileView ? 3 : 2;
+            const fontFamily = '"JetBrains Mono", monospace';
+
+            let lastFont = '';
+            let lastColor = '';
+            let lastAlpha = -1;
+            let lastShadowBlur = 0;
+
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.shadowBlur = 0;
+
+            function setFontCached(fontStr) {
+                if (fontStr !== lastFont) {
+                    ctx.font = fontStr;
+                    lastFont = fontStr;
+                }
+            }
+
+            function setColorCached(colorStr) {
+                if (colorStr !== lastColor) {
+                    ctx.fillStyle = colorStr;
+                    lastColor = colorStr;
+                }
+            }
+
+            function setAlphaCached(alphaVal) {
+                const quantized = Math.round(alphaVal * 20) / 20;
+                if (quantized !== lastAlpha) {
+                    ctx.globalAlpha = quantized;
+                    lastAlpha = quantized;
+                }
+            }
+
+            function setShadowCached(blur, color) {
+                const targetBlur = mobileView ? Math.min(blur, 8) : blur;
+                if (targetBlur !== lastShadowBlur) {
+                    if (color) ctx.shadowColor = color;
+                    ctx.shadowBlur = targetBlur;
+                    lastShadowBlur = targetBlur;
+                }
+            }
+
+            for (let i = 0; i < projectedList.length; i++) {
+                const item = projectedList[i];
+                const { node, screenX, screenY, z, perspective } = item;
+
+                const normDepth = Math.max(0, Math.min(1, (220 - z) / 440));
+                const alpha = 0.42 + normDepth * 0.58;
+
+                const glyph = getGlyphForNode(node);
+                const isBaubleO = glyph === 'O' && node.type !== 'trunk';
+
+                const pulseBoost = isBaubleO || node.type === 'star'
+                    ? 1 + audioBeatPulse * 0.28 + node.superLit * 0.45 + (node.type === 'star' ? starCharge.level * 0.45 : 0)
+                    : 1 + audioBeatPulse * 0.06;
+
+                const rawFontSize = Math.max(7, node.baseSize * perspective * pulseBoost);
+                const fontSize = Math.round(rawFontSize / fontStep) * fontStep;
+
+                if (node.type === 'star') {
+                    const starPulse = 1 + Math.sin(time * 3) * 0.1 + audioBeatPulse * 0.25 + starCharge.level * 0.22;
+                    const starSize = Math.round((fontSize * starPulse) / fontStep) * fontStep;
+
+                    setAlphaCached(1);
+                    setFontCached(`700 ${starSize}px ${fontFamily}`);
+                    setShadowCached((mobileView ? 8 : 24) + starCharge.level * 22, theme.starGlow);
+                    setColorCached(theme.star);
+                    ctx.fillText(glyph, screenX, screenY);
+
+                    if (!mobileView || starCharge.level > 0.2) {
+                        setShadowCached(8, theme.starGlow);
+                        setColorCached('#ffffff');
+                        ctx.fillText(glyph, screenX, screenY);
+                    }
+                    setShadowCached(0, '');
+                } else if (node.type === 'trunk') {
+                    setAlphaCached(Math.min(1, alpha * 0.95));
+                    setFontCached(`700 ${fontSize}px ${fontFamily}`);
+                    setColorCached(theme.trunk);
+                    ctx.fillText(glyph, screenX, screenY);
+                } else if (isBaubleO) {
+                    const twinkle = 0.78 + 0.22 * Math.sin(time * 4.2 + node.phase);
+                    const color = theme.ornaments[node.colorIndex & 3];
+                    setAlphaCached(Math.min(1, alpha * twinkle + 0.32 + node.superLit * 0.5));
+                    setFontCached(`700 ${fontSize}px ${fontFamily}`);
+
+                    if (node.superLit > 0.15) {
+                        setShadowCached(12, '#ffffff');
+                        setColorCached('#ffffff');
+                        ctx.fillText('O', screenX, screenY);
+                        setShadowCached(0, '');
+                    } else {
+                        setColorCached(color);
+                        ctx.fillText('O', screenX, screenY);
+                    }
+                } else {
+                    const color = theme.foliage[node.colorIndex & 3];
+                    const weight = normDepth > 0.45 ? '700' : '600';
+                    setAlphaCached(alpha);
+                    setFontCached(`${weight} ${fontSize}px ${fontFamily}`);
+                    setColorCached(color);
+                    ctx.fillText('X', screenX, screenY);
+                }
+            }
+
+            if (starCharge.waveActive) {
+                const maxR = Math.min(width, height) * 0.48;
+                const r = starCharge.waveRadius * maxR;
+                ctx.save();
+                ctx.globalAlpha = (1 - starCharge.waveRadius) * 0.75;
+                ctx.strokeStyle = theme.star;
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.arc(starScreenPos.x, starScreenPos.y, r, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // 4. Magic Cursor Sparkles
+            setShadowCached(0, '');
+            let writeIdx = 0;
+            for (let i = 0; i < magicSparks.length; i++) {
+                const sp = magicSparks[i];
+                sp.x += sp.vx * dt;
+                sp.y += sp.vy * dt;
+                sp.vy += 0.04 * dt;
+                sp.life -= sp.decay * dt;
+
+                if (sp.life <= 0) continue;
+
+                magicSparks[writeIdx++] = sp;
+                setAlphaCached(Math.max(0, sp.life));
+                setFontCached(`${Math.round(sp.size)}px ${fontFamily}`);
+                setColorCached(theme.sparkle);
+                ctx.fillText(sp.glyph, sp.x, sp.y);
+            }
+            magicSparks.length = writeIdx;
+
+            ctx.globalAlpha = 1;
+            requestAnimationFrame(renderLoop);
+        }
+
+        requestAnimationFrame(renderLoop);
+    </script>
+</body>
+</html>
